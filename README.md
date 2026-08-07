@@ -12,7 +12,7 @@ AIコーディングエージェントを、単にコードを生成する道具
 
 | If you want to... | Start with |
 |---|---|
-| Stop an AI-assisted change before an unverified assumption becomes implementation | [`spec-lane`](https://github.com/shiki-yusuke/lane) |
+| Stop an AI-assisted change before an unverified assumption becomes implementation | [`spec-lane`](https://github.com/shiki-yusuke/spec-lane) |
 | Measure Claude Code / Codex token usage and estimated cost | [`agent-cost`](https://github.com/shiki-yusuke/agent-cost) |
 | Emit tool-neutral PR telemetry from a delivery workflow | `spec-lane` + `agent-metrics:v1` |
 | Collect agent-metrics markers into a queryable store | [`agent-metrics-harvester`](https://github.com/shiki-yusuke/agent-metrics-harvester) |
@@ -58,7 +58,7 @@ share the same evidence-first thinking as the delivery toolchain but are not wir
 
 | Project | Description |
 |---|---|
-| [lane](https://github.com/shiki-yusuke/lane) | Local-first delivery workflow for AI-assisted changes, with premise checks, acceptance gates, spec consensus, cost calibration, and optional agent-metrics emission. Published as [`spec-lane`](https://www.npmjs.com/package/spec-lane) on npm. |
+| [spec-lane](https://github.com/shiki-yusuke/spec-lane) | Local-first delivery workflow for AI-assisted changes, with premise checks, acceptance gates, spec consensus, cost calibration, and optional agent-metrics emission. Published as [`spec-lane`](https://www.npmjs.com/package/spec-lane) on npm. |
 | [agent-cost](https://github.com/shiki-yusuke/agent-cost) | Measures token usage and estimates costs from local Claude Code and Codex CLI logs. |
 | [agent-metrics-harvester](https://github.com/shiki-yusuke/agent-metrics-harvester) | Reference harvester and store for `agent-metrics:v1` markers, plus a cost-per-merged-PR reporter. Public repository, GitHub Action, and CLI source — not distributed as an npm package. |
 | [evigate](https://github.com/shiki-yusuke/evigate) | Verifies AI coding agents' completion claims against actual execution evidence. |
