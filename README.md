@@ -76,8 +76,8 @@ share the same evidence-first thinking as the delivery toolchain but are not wir
   live on GitHub.
 - `agent-metrics-report`'s cost-per-merged-PR figure is deliberately withheld when the sample
   size or cost coverage is insufficient, rather than rendered as a confident number.
-- `agent-metrics-harvester`'s CI has an open Node.js 22 compatibility fix in progress; until it's
-  green, treat the pipeline as public and live-canary verified, not as fully CI-green end to end.
+- The full reference pipeline (emitter → marker → harvester → store → report) is public,
+  live-canary verified, and CI-green end to end.
 
 ## Published packages
 
