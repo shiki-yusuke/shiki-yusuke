@@ -1,9 +1,12 @@
 # Yusuke Shiki
 
-Frontend engineer based in Tokyo, building reliable and measurable workflows for AI coding agents.
+Evidence-first infrastructure for AI-assisted development.
+Control intent. Measure agent work. Bind claims to evidence.
+Turn what you learn into the next change.
 
 AIコーディングエージェントを、単にコードを生成する道具ではなく、
-実行証拠・評価・仕様・コスト・人間の判断ゲートによって信頼できる開発フローに組み込むためのツールを作っています。
+実行証拠・評価・仕様・コスト・人間の判断ゲートで検証可能な開発フローに組み込み、
+そこで見つかったギャップを次の変更につなげる仕組みを作っています。
 
 現在はTypeScript / Reactを中心としたフロントエンド開発に取り組んでおり、
 過去にはRuby / Ruby on Railsを使用したWebアプリケーション開発も経験しています。
@@ -14,19 +17,46 @@ AIコーディングエージェントを、単にコードを生成する道具
 |---|---|
 | Stop an AI-assisted change before an unverified assumption becomes implementation | [`spec-lane`](https://github.com/shiki-yusuke/spec-lane) |
 | Measure Claude Code / Codex token usage and estimated cost | [`agent-cost`](https://github.com/shiki-yusuke/agent-cost) |
+| Bind a codebase claim to the source it came from, and catch drift | [`evidence-docs`](https://github.com/shiki-yusuke/evidence-docs) |
 | Emit tool-neutral PR telemetry from a delivery workflow | `spec-lane` + `agent-metrics:v1` |
 | Collect agent-metrics markers into a queryable store | [`agent-metrics-harvester`](https://github.com/shiki-yusuke/agent-metrics-harvester) |
 | Report estimated AI-assisted coding cost per merged PR | `agent-metrics-report` (in the harvester repo) |
 | Verify an agent's completion claims against execution evidence | [`evigate`](https://github.com/shiki-yusuke/evigate) |
 | Evaluate a judge without letting it shape its own test cases | [`acyclic-eval`](https://github.com/shiki-yusuke/acyclic-eval) |
 
-## Two toolchains
+## The Evidence Loop
 
-**Delivery / measurement** — control a change and carry its cost/telemetry through to a report:
+These repositories aren't independent tools — they're stages of one loop: control what
+an agent is about to do, measure what it actually did, bind the resulting claims to
+evidence, and feed whatever that surfaces back into the next intent.
 
 ```text
-Measure            Control          Emit               Collect                     Report
-agent-cost   →   spec-lane   →   agent-metrics:v1  →  agent-metrics-harvester  →  agent-metrics-report
+                              intent
+                                │
+                                ▼
+                       spec-lane  (control / premise checks / acceptance gates)
+                                │
+                                ▼
+                         implementation
+                     ┌──────────┴──────────┐
+                     ▼                     ▼
+   measure / observe                 evidence / learn
+   agent-cost                        evidence-docs
+     → spec-lane (attribution)         → provenance-checked claims
+     → agent-metrics:v1 (emit)         → gaps / drift surfaced
+     → agent-metrics-harvester
+     → agent-metrics-report
+     → dashboard
+                     └──────────┬──────────┘
+                                ▼
+                             learning
+                                │
+                                ▼
+                           next intent
+
+  separate axis, not wired into the loop above (post-hoc verification):
+    evigate        verifies an agent's "done" claim against execution evidence
+    acyclic-eval   evaluates the verifier/judge itself
 ```
 
 `agent-metrics:v1` is a normative, tool-neutral protocol (spec'd in
@@ -34,15 +64,24 @@ agent-cost   →   spec-lane   →   agent-metrics:v1  →  agent-metrics-harves
 spec-lane-specific format. `spec-lane` is a reference emitter; `agent-metrics-harvester` is the
 reference harvester. The protocol has a frozen contract, `agent-metrics-v1.0.0`.
 
-**Verification / evaluation** — check what an agent claims, then check the checker:
-
-```text
-Verify agent claims        Evaluate the verifier/judge
-evigate              →     acyclic-eval
-```
-
 `acyclic-eval` is evaluation infrastructure; `evigate` is a real adapter that consumes it. They
-share the same evidence-first thinking as the delivery toolchain but are not wired into it.
+share the same evidence-first thinking as the rest of the loop but check an agent's claims about
+work already done, rather than controlling or measuring the work itself.
+
+## Running reference pipeline
+
+The measurement side of the loop runs continuously against this profile's own public
+repositories, not just as a design on paper:
+
+- **[shiki-yusuke.github.io/agent-metrics-harvester](https://shiki-yusuke.github.io/agent-metrics-harvester/)**
+  — a live dashboard with cost, forecast-calibration, attribution, freshness, and
+  model-cohort panels, computed from harvested `agent-metrics:v1` markers.
+- Ingestion runs on a daily scheduled GitHub Action; the workflow has been green on every
+  run for at least the last several days.
+- The panels are built to say so when they don't have enough to report: cost never folds
+  an unpriced/unknown record into the total or rounds it to `$0`, and the freshness panel
+  reports explicitly when there is no recent valid event instead of showing stale numbers
+  as current.
 
 ## Principles
 
@@ -50,21 +89,26 @@ share the same evidence-first thinking as the delivery toolchain but are not wir
 - Bind acceptance criteria to evidence.
 - Keep consequential gates explicit for a human reviewer.
 - Measure actual agent usage rather than assuming it.
-- Make missing coverage visible instead of hiding it.
-- Do not turn unknown data into clean-looking numbers.
+- Make missing or stale coverage visible instead of hiding it.
+- Do not fold unpriced or unknown cost into a total, or round it down to `$0`.
+- Withhold a headline number when the sample size or coverage is insufficient, rather
+  than rendering a confident-looking figure.
+- Reject a claim whose declared source has drifted from what's on disk (a commit-hash
+  provenance check), rather than trusting the label on it.
 - Do not let an evaluator select its own exam.
 
 ## Featured projects
 
 | Project | Description |
 |---|---|
-| [spec-lane](https://github.com/shiki-yusuke/spec-lane) | Local-first delivery workflow for AI-assisted changes, with premise checks, acceptance gates, spec consensus, cost calibration, and optional agent-metrics emission. Published as [`spec-lane`](https://www.npmjs.com/package/spec-lane) on npm. |
-| [agent-cost](https://github.com/shiki-yusuke/agent-cost) | Measures token usage and estimates costs from local Claude Code and Codex CLI logs. |
-| [agent-metrics-harvester](https://github.com/shiki-yusuke/agent-metrics-harvester) | Reference harvester and store for `agent-metrics:v1` markers, plus a cost-per-merged-PR reporter. Public repository, GitHub Action, and CLI source — not distributed as an npm package. |
-| [evigate](https://github.com/shiki-yusuke/evigate) | Verifies AI coding agents' completion claims against actual execution evidence. |
-| [acyclic-eval](https://github.com/shiki-yusuke/acyclic-eval) | Mutation-based evaluation framework designed to avoid circular dependencies between test generation and the judge under evaluation. |
-| [ai-agent-skills-playbook](https://github.com/shiki-yusuke/ai-agent-skills-playbook) | Reusable AI-agent skills, guardrails, procedures, and evaluation patterns, including the `agent-metrics:v1` protocol. |
-| [spec-impact-analyzer](https://github.com/shiki-yusuke/spec-impact-analyzer) | Case study applying evidence-backed specification impact analysis and blind-replay evaluation to a real change set. |
+| [spec-lane](https://github.com/shiki-yusuke/spec-lane) | Local-first delivery workflow for AI-assisted changes, with premise checks, acceptance gates, spec consensus, cost calibration, and optional agent-metrics emission. Actively used to drive its own changes. Published as [`spec-lane`](https://www.npmjs.com/package/spec-lane) on npm. |
+| [agent-cost](https://github.com/shiki-yusuke/agent-cost) | Measures token usage and estimates costs from local Claude Code and Codex CLI logs. Now documented as an `evidence-docs` claim corpus (see below). |
+| [evidence-docs](https://github.com/shiki-yusuke/evidence-docs) | Turns a change into small, individually-sourced claims instead of one freeform writeup, and validates each claim's provenance hash against real git history. Newest project here; applying it to `agent-cost` surfaced two real, previously-undetected test gaps — GAP-01 and GAP-02 in that repo's [claim corpus](https://github.com/shiki-yusuke/agent-cost/blob/main/docs/claims/gaps.yaml) — which became merged fixes ([#2](https://github.com/shiki-yusuke/agent-cost/pull/2), [#3](https://github.com/shiki-yusuke/agent-cost/pull/3)). The value isn't the corpus itself; it's that writing it found a real gap and closed it. |
+| [agent-metrics-harvester](https://github.com/shiki-yusuke/agent-metrics-harvester) | Reference harvester and store for `agent-metrics:v1` markers, plus a cost-per-merged-PR reporter. Runs on a daily schedule against real repository data (see [dashboard](https://shiki-yusuke.github.io/agent-metrics-harvester/) above). Public repository, GitHub Action, and CLI source — not distributed as an npm package. |
+| [evigate](https://github.com/shiki-yusuke/evigate) | Verifies AI coding agents' completion claims against actual execution evidence. Stable, specialized adapter over `acyclic-eval`. |
+| [acyclic-eval](https://github.com/shiki-yusuke/acyclic-eval) | Mutation-based evaluation framework designed to avoid circular dependencies between test generation and the judge under evaluation. Published as [`acyclic-eval`](https://www.npmjs.com/package/acyclic-eval) on npm. |
+| [ai-agent-skills-playbook](https://github.com/shiki-yusuke/ai-agent-skills-playbook) | Reusable AI-agent skills, guardrails, procedures, and evaluation patterns, including the `agent-metrics:v1` protocol spec and its conformance fixtures. |
+| [spec-impact-analyzer](https://github.com/shiki-yusuke/spec-impact-analyzer) | Case study: designing, blind-replay evaluating (90% recall), and piloting an AI-driven spec impact analysis workflow — a completed write-up, not an ongoing tool. |
 
 ## Evidence so far
 
@@ -73,11 +117,14 @@ share the same evidence-first thinking as the delivery toolchain but are not wir
 - `agent-metrics:v1` has a frozen public contract (`agent-metrics-v1.0.0`) and conformance
   fixtures in `ai-agent-skills-playbook`.
 - The emit → GitHub PR comment → harvest → store → idempotent re-fetch path has been exercised
-  live on GitHub.
+  live on GitHub, and now runs on a daily schedule (see [Running reference pipeline](#running-reference-pipeline)).
 - `agent-metrics-report`'s cost-per-merged-PR figure is deliberately withheld when the sample
   size or cost coverage is insufficient, rather than rendered as a confident number.
-- The full reference pipeline (emitter → marker → harvester → store → report) is public,
-  live-canary verified, and CI-green end to end.
+- The full reference pipeline (emitter → marker → harvester → store → report → dashboard) is
+  public, live-canary verified, and CI-green end to end.
+- Writing an `evidence-docs` claim corpus for `agent-cost` found two real test gaps
+  (not hypothetical ones) that turned directly into merged fixes — the documentation
+  process itself did useful work, not just the resulting docs.
 
 ## Published packages
 
@@ -86,7 +133,9 @@ share the same evidence-first thinking as the delivery toolchain but are not wir
 | [`spec-lane`](https://www.npmjs.com/package/spec-lane) | `npm install -g spec-lane` | Delivery workflow CLI for AI-assisted changes |
 | [`acyclic-eval`](https://www.npmjs.com/package/acyclic-eval) | `npm install acyclic-eval` | Mutation-based evaluation library and CLI |
 
-`agent-cost` and `evigate` are public repositories that are not currently published to npm.
+`agent-cost`, `evidence-docs`, and `evigate` are public repositories that are not currently
+published to a package registry; install from source (`git clone` + the instructions in each
+repo's README).
 
 ## Experience
 
