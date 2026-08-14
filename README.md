@@ -138,10 +138,13 @@ repositories, not just as a design on paper:
 |---|---|---|
 | [`spec-lane`](https://www.npmjs.com/package/spec-lane) | `npm install -g spec-lane` | Delivery workflow CLI for AI-assisted changes |
 | [`acyclic-eval`](https://www.npmjs.com/package/acyclic-eval) | `npm install acyclic-eval` | Mutation-based evaluation library and CLI |
+| [`evidence-docs`](https://pypi.org/project/evidence-docs/) | `pip install evidence-docs` | Provenance-checked claim corpora for codebases |
+| [`coding-agent-cost`](https://pypi.org/project/coding-agent-cost/) | `pip install coding-agent-cost` | Token/cost measurement from local agent logs (CLI: `agent-cost`) |
 
-`agent-cost`, `evidence-docs`, and `evigate` are public repositories that are not currently
-published to a package registry; install from source (`git clone` + the instructions in each
-repo's README).
+`coding-agent-cost` is the PyPI distribution name for the `agent-cost` repository (the name
+`agent-cost` itself is blocked by PyPI's similarity rule against an unrelated project); the
+installed command is still `agent-cost`. `evigate` is a public repository not currently
+published to a package registry; install from source per its README.
 
 ## Experience
 
