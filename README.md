@@ -24,6 +24,7 @@ AIコーディングエージェントを、単にコードを生成する道具
 | Emit tool-neutral PR telemetry from a delivery workflow | `spec-lane` + `agent-metrics:v1` |
 | Collect agent-metrics markers into a queryable store | [`agent-metrics-harvester`](https://github.com/shiki-yusuke/agent-metrics-harvester) |
 | Report estimated AI-assisted coding cost per merged PR | `agent-metrics-report` (in the harvester repo) |
+| Prove a deploy shipped exactly the artifact that was sealed — and record it either way | [`release-evidence`](https://github.com/shiki-yusuke/release-evidence) |
 | Verify an agent's completion claims against execution evidence | [`evigate`](https://github.com/shiki-yusuke/evigate) |
 | Evaluate a judge without letting it shape its own test cases | [`acyclic-eval`](https://github.com/shiki-yusuke/acyclic-eval) |
 
@@ -51,6 +52,10 @@ evidence, and feed whatever that surfaces back into the next intent.
      → agent-metrics-report
      → status page
                      └──────────┬──────────┘
+                                ▼
+                       release / deploy
+                       release-evidence  (sealed evidence bundle → same-digest
+                                │         promotion → live read-back verification)
                                 ▼
                              learning
                                 │
@@ -83,6 +88,15 @@ repositories, not just as a design on paper:
   invoiced amount** — and are not a productivity or output measure.
 - Ingestion runs on a daily scheduled GitHub Action; the workflow has been green on every
   run for at least the last several days.
+- Since 2026-08-22, **every deploy of that status page records its own release evidence**:
+  the site ships a `release-manifest.json`, and after the real GitHub Pages deploy the
+  workflow reads it back from the live URL, verifies the content digest against the sealed
+  bundle, and appends `prepared → deployed → verified` (or `failed`, which is evidence too)
+  to an append-only ledger in the repo's `metrics-data` branch. The status page is the first
+  deployment the [`release-evidence`](https://github.com/shiki-yusuke/release-evidence)
+  machine was exercised on — its contract was frozen only **after** that exercise, which
+  caught two contract defects (a missing no-preview-tier topology, and a digest circularity)
+  before freezing rather than after.
 - The panels are built to say so when they don't have enough to report: cost never folds
   an unpriced/unknown record into the total or rounds it to `$0`, and the freshness panel
   reports explicitly when there is no recent valid event instead of showing stale numbers
@@ -110,15 +124,17 @@ repositories, not just as a design on paper:
 | [agent-cost](https://github.com/shiki-yusuke/agent-cost) | Measures token usage and estimates costs from local Claude Code and Codex CLI logs. Now documented as an `evidence-docs` claim corpus (see below). |
 | [evidence-docs](https://github.com/shiki-yusuke/evidence-docs) | Turns a change into small, individually-sourced claims instead of one freeform writeup, and validates each claim's provenance hash against real git history. Newest project here; applying it to `agent-cost` surfaced two real, previously-undetected gaps — missing regression tests for two code paths already in the repo (GAP-01, GAP-02 in that repo's [claim corpus](https://github.com/shiki-yusuke/agent-cost/blob/main/docs/claims/gaps.yaml)) — which were closed by two merged PRs adding those tests ([#2](https://github.com/shiki-yusuke/agent-cost/pull/2), [#3](https://github.com/shiki-yusuke/agent-cost/pull/3)). The value isn't the corpus itself; it's that writing it found a real coverage gap and closed it. |
 | [agent-metrics-harvester](https://github.com/shiki-yusuke/agent-metrics-harvester) | Reference harvester and store for `agent-metrics:v1` markers, plus a cost-per-merged-PR reporter. Runs on a daily schedule against real repository data (see [status page](https://shiki-yusuke.github.io/agent-metrics-harvester/) above). Public repository, GitHub Action, and CLI source — not distributed as an npm package. |
+| [release-evidence](https://github.com/shiki-yusuke/release-evidence) | Deployment state machine that seals a Release Evidence Bundle (source tree digest, review provenance, artifact digests, build pins) before any deploy, promotes only the same digest across environments, and verifies the live site against what was sealed. Implements the frozen [`release-evidence/v0`](https://github.com/shiki-yusuke/ai-agent-skills-playbook/tree/main/contracts/release-evidence/v0) contract; exercised on this profile's own status-page deploys. |
 | [evigate](https://github.com/shiki-yusuke/evigate) | Verifies AI coding agents' completion claims against actual execution evidence. Stable, specialized adapter over `acyclic-eval`. |
 | [acyclic-eval](https://github.com/shiki-yusuke/acyclic-eval) | Mutation-based evaluation framework designed to avoid circular dependencies between test generation and the judge under evaluation. Published as [`acyclic-eval`](https://www.npmjs.com/package/acyclic-eval) on npm. |
-| [ai-agent-skills-playbook](https://github.com/shiki-yusuke/ai-agent-skills-playbook) | Reusable AI-agent skills, guardrails, procedures, and evaluation patterns, including the `agent-metrics:v1` protocol spec and its conformance fixtures. |
+| [ai-agent-skills-playbook](https://github.com/shiki-yusuke/ai-agent-skills-playbook) | Reusable AI-agent skills, guardrails, procedures, and evaluation patterns, including the `agent-metrics:v1` protocol spec, the frozen `release-evidence/v0` deployment-evidence contract, and their conformance fixtures. |
 | [spec-impact-analyzer](https://github.com/shiki-yusuke/spec-impact-analyzer) | Case study: designing, blind-replay evaluating (90% recall), and piloting an AI-driven spec impact analysis workflow — a completed write-up, not an ongoing tool. |
 
 ## Evidence so far
 
-- `spec-lane` has driven two of its own public changes end to end through the full lane workflow
-  (an agent-metrics emitter, and a follow-up round of dogfood fixes).
+- `spec-lane` has driven four of its own public changes end to end through the full lane workflow
+  (an agent-metrics emitter, a round of dogfood fixes, a measurement-path fix, and a
+  message-catalog conformance closure).
 - `agent-metrics:v1` has a frozen public contract (`agent-metrics-v1.0.0`) and conformance
   fixtures in `ai-agent-skills-playbook`.
 - The emit → GitHub PR comment → harvest → store → idempotent re-fetch path has been exercised
@@ -127,6 +143,13 @@ repositories, not just as a design on paper:
   size or cost coverage is insufficient, rather than rendered as a confident number.
 - The full reference pipeline (emitter → marker → harvester → store → report → status page) is
   public, live-canary verified, and CI-green end to end.
+- The `release-evidence/v0` contract was drafted, architect-reviewed, implemented, and only
+  **then** frozen — after a real production deploy exercised it end to end. The exercise
+  itself caught two contract defects before the freeze, and the live site's manifest digest
+  was independently recomputed outside the pipeline and matched the sealed bundle.
+- As of `spec-lane` 0.7.0, `lane estimate` records an honest abstention
+  (`INSUFFICIENT_POPULATION`, no fabricated number) when its population can't support a
+  prediction — and refuses to adopt an abstention as a baseline.
 - Writing an `evidence-docs` claim corpus for `agent-cost` surfaced two real gaps — missing
   regression tests for two code paths, not hypothetical ones — that were closed by two merged
   PRs adding those tests; the documentation process itself did useful work, not just the
