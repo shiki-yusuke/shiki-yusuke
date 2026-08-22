@@ -7,6 +7,12 @@ Spec-driven tools define what to build; observability records what happened.
 This stack is for the layer in between: deciding what you can actually claim
 about a given change, and what stays unknown.
 
+## Try one thing first
+
+**Want to see what your Claude Code or Codex CLI sessions actually consumed?**
+Run [`agent-cost`](https://github.com/shiki-yusuke/agent-cost) locally in under 60 seconds —
+no account, configuration, or data upload required.
+
 AIコーディングエージェントを、単にコードを生成する道具ではなく、
 実行証拠・評価・仕様・コスト・人間の判断ゲートで検証可能な開発フローに組み込み、
 そこで見つかったギャップを次の変更につなげる仕組みを作っています。
@@ -14,19 +20,16 @@ AIコーディングエージェントを、単にコードを生成する道具
 現在はTypeScript / Reactを中心としたフロントエンド開発に取り組んでおり、
 過去にはRuby / Ruby on Railsを使用したWebアプリケーション開発も経験しています。
 
-## Start here
+## Choose a path
 
-| If you want to... | Start with |
-|---|---|
-| Stop an AI-assisted change before an unverified assumption becomes implementation | [`spec-lane`](https://github.com/shiki-yusuke/spec-lane) |
-| Measure Claude Code / Codex token usage and estimated cost | [`agent-cost`](https://github.com/shiki-yusuke/agent-cost) |
-| Bind a codebase claim to the source it came from, and catch drift | [`evidence-docs`](https://github.com/shiki-yusuke/evidence-docs) |
-| Emit tool-neutral PR telemetry from a delivery workflow | `spec-lane` + `agent-metrics:v1` |
-| Collect agent-metrics markers into a queryable store | [`agent-metrics-harvester`](https://github.com/shiki-yusuke/agent-metrics-harvester) |
-| Report estimated AI-assisted coding cost per merged PR | `agent-metrics-report` (in the harvester repo) |
-| Prove a deploy shipped exactly the artifact that was sealed — and record it either way | [`release-evidence`](https://github.com/shiki-yusuke/release-evidence) |
-| Verify an agent's completion claims against execution evidence | [`evigate`](https://github.com/shiki-yusuke/evigate) |
-| Evaluate a judge without letting it shape its own test cases | [`acyclic-eval`](https://github.com/shiki-yusuke/acyclic-eval) |
+| Path | Painful question | Start with |
+|---|---|---|
+| Measure | How many tokens and estimated costs did my local Claude Code / Codex usage produce? | [`agent-cost`](https://github.com/shiki-yusuke/agent-cost) |
+| Control | Did an unverified premise become implementation before anyone checked it? | [`spec-lane`](https://github.com/shiki-yusuke/spec-lane) |
+| Verify | Does this codebase claim still match the exact source it cites? | [`evidence-docs`](https://github.com/shiki-yusuke/evidence-docs) |
+
+The complete project map and deployment/evaluation tools remain in
+[Featured projects](#featured-projects).
 
 ## The Evidence Loop
 
