@@ -1,41 +1,40 @@
 # Yusuke Shiki
 
-Evidence-bound delivery for coding agents — linking intent, execution evidence,
-and measured cost per change, failing closed on unknowns.
+**Frontend engineer building open-source tools for reliable AI-assisted development.**
 
-Spec-driven tools define what to build; observability records what happened.
-This stack is for the layer in between: deciding what you can actually claim
-about a given change, and what stays unknown.
+I build tools to verify AI-assisted code changes, measure token usage, and estimate costs from local agent logs.
 
-## Try one thing first
+TypeScript / Reactでフロントエンドを開発しながら、AIを使った変更を検証し、ローカルログからトークン使用量と推定コストを把握するためのOSSを作っています。
 
-**Want to see what your Claude Code or Codex CLI sessions actually consumed?**
-Run [`agent-cost`](https://github.com/shiki-yusuke/agent-cost) locally in under 60 seconds —
-no account, configuration, or data upload required.
+## Try agent-cost first
 
-AIコーディングエージェントを、単にコードを生成する道具ではなく、
-実行証拠・評価・仕様・コスト・人間の判断ゲートで検証可能な開発フローに組み込み、
-そこで見つかったギャップを次の変更につなげる仕組みを作っています。
+This command requires `uvx` and shows token usage and estimated cost for your local
+Claude Code or Codex CLI sessions.
 
-現在はTypeScript / Reactを中心としたフロントエンド開発に取り組んでおり、
-過去にはRuby / Ruby on Railsを使用したWebアプリケーション開発も経験しています。
+```sh
+uvx --from coding-agent-cost agent-cost report
+```
 
-## Choose a path
+On the first run, `uvx` may download the package. The `agent-cost` CLI reads the logs
+on your machine and does not upload them.
 
-| Path | Painful question | Start with |
-|---|---|---|
-| Measure | How many tokens and estimated costs did my local Claude Code / Codex usage produce? | [`agent-cost`](https://github.com/shiki-yusuke/agent-cost) |
-| Control | Did an unverified premise become implementation before anyone checked it? | [`spec-lane`](https://github.com/shiki-yusuke/spec-lane) |
-| Verify | Does this codebase claim still match the exact source it cites? | [`evidence-docs`](https://github.com/shiki-yusuke/evidence-docs) |
+## Featured projects
 
-The complete project map and deployment/evaluation tools remain in
-[Featured projects](#featured-projects).
+- [spec-lane](https://github.com/shiki-yusuke/spec-lane) helps you check assumptions before implementation and link acceptance criteria to verification evidence.
+- [agent-cost](https://github.com/shiki-yusuke/agent-cost) measures token usage from local agent logs and estimates the cost.
+- [evidence-docs](https://github.com/shiki-yusuke/evidence-docs) checks technical claims against the source revisions they cite.
+
+## Selected writing
+
+- A `spec-lane` prediction succeeded, but the CLI failed before it could save the result. [Zenn (日本語)](https://zenn.dev/yusuke_shiki/articles/prediction-succeeded-cli-failed) · [DEV (English)](https://dev.to/shikiyusuke/the-prediction-succeeded-the-cli-still-failed-go7)
+- A mock in an `agent-cost` error-handling test caused pytest’s own file operations to fail during output capture. [Zenn (日本語)](https://zenn.dev/yusuke_shiki/articles/pytest-mock-broke-capture) · [DEV (English)](https://dev.to/shikiyusuke/my-error-handling-mock-broke-pytests-own-file-operations-57mc)
 
 ## The Evidence Loop
 
-These repositories aren't independent tools — they're stages of one loop: control what
-an agent is about to do, measure what it actually did, bind the resulting claims to
-evidence, and feed whatever that surfaces back into the next intent.
+I use **evidence-bound delivery** to decide what I can claim about each change. I start
+with its intent and acceptance criteria, then check them against execution evidence
+and record token usage and estimated cost for that change. Gaps stay explicit and
+guide the next change.
 
 ```text
                               intent
@@ -81,29 +80,17 @@ work already done, rather than controlling or measuring the work itself.
 
 ## Live evidence-pipeline status
 
-The measurement side of the loop runs continuously against this profile's own public
-repositories, not just as a design on paper:
+The [public dashboard](https://shiki-yusuke.github.io/agent-metrics-harvester/) shows
+measurements from published `agent-metrics:v1` records. The freshness panel flags when
+there is no recent valid event. For the outcome of the latest scheduled collection and
+deployment, see the [workflow run history](https://github.com/shiki-yusuke/agent-metrics-harvester/actions/workflows/dashboard.yml).
 
-- **[shiki-yusuke.github.io/agent-metrics-harvester](https://shiki-yusuke.github.io/agent-metrics-harvester/)**
-  — a live status page with cost, forecast-calibration, attribution, freshness, and
-  model-cohort panels, computed from harvested `agent-metrics:v1` markers. The cost
-  figures are an **estimated, list-price conversion of measured token usage — not an
-  invoiced amount** — and are not a productivity or output measure.
-- Ingestion runs on a daily scheduled GitHub Action; the workflow has been green on every
-  run for at least the last several days.
-- Since 2026-08-22, **every deploy of that status page records its own release evidence**:
-  the site ships a `release-manifest.json`, and after the real GitHub Pages deploy the
-  workflow reads it back from the live URL, verifies the content digest against the sealed
-  bundle, and appends `prepared → deployed → verified` (or `failed`, which is evidence too)
-  to an append-only ledger in the repo's `metrics-data` branch. The status page is the first
-  deployment the [`release-evidence`](https://github.com/shiki-yusuke/release-evidence)
-  machine was exercised on — its contract was frozen only **after** that exercise, which
-  caught two contract defects (a missing no-preview-tier topology, and a digest circularity)
-  before freezing rather than after.
-- The panels are built to say so when they don't have enough to report: cost never folds
-  an unpriced/unknown record into the total or rounds it to `$0`, and the freshness panel
-  reports explicitly when there is no recent valid event instead of showing stale numbers
-  as current.
+Dashboard costs are estimates based on measured tokens and list prices. Actual charges
+can differ. Missing or failed measurements stay unknown, and records without a known
+price are excluded from cost totals. None of these cases counts as zero.
+
+- On 2026-11-24, data collection failed and GitHub Actions skipped deployment. [Workflow run](https://github.com/shiki-yusuke/agent-metrics-harvester/actions/runs/45399532654)
+- On 2026-08-22, the workflow deployed the dashboard to GitHub Pages, read back the published manifest, verified its digest against the sealed bundle, and saved the evidence to the `metrics-data` branch. [Verified deployment](https://github.com/shiki-yusuke/agent-metrics-harvester/actions/runs/32572501427)
 
 ## Principles
 
@@ -119,14 +106,11 @@ repositories, not just as a design on paper:
   provenance check), rather than trusting the label on it.
 - Do not let an evaluator select its own exam.
 
-## Featured projects
+## Other projects
 
 | Project | Description |
 |---|---|
-| [spec-lane](https://github.com/shiki-yusuke/spec-lane) | Local-first delivery workflow for AI-assisted changes, with premise checks, acceptance gates, spec consensus, cost calibration, and optional agent-metrics emission. Actively used to drive its own changes. Published as [`spec-lane`](https://www.npmjs.com/package/spec-lane) on npm. |
-| [agent-cost](https://github.com/shiki-yusuke/agent-cost) | Measures token usage and estimates costs from local Claude Code and Codex CLI logs. Now documented as an `evidence-docs` claim corpus (see below). |
-| [evidence-docs](https://github.com/shiki-yusuke/evidence-docs) | Turns a change into small, individually-sourced claims instead of one freeform writeup, and validates each claim's provenance hash against real git history. Newest project here; applying it to `agent-cost` surfaced two real, previously-undetected gaps — missing regression tests for two code paths already in the repo (GAP-01, GAP-02 in that repo's [claim corpus](https://github.com/shiki-yusuke/agent-cost/blob/main/docs/claims/gaps.yaml)) — which were closed by two merged PRs adding those tests ([#2](https://github.com/shiki-yusuke/agent-cost/pull/2), [#3](https://github.com/shiki-yusuke/agent-cost/pull/3)). The value isn't the corpus itself; it's that writing it found a real coverage gap and closed it. |
-| [agent-metrics-harvester](https://github.com/shiki-yusuke/agent-metrics-harvester) | Reference harvester and store for `agent-metrics:v1` markers, plus a cost-per-merged-PR reporter. Runs on a daily schedule against real repository data (see [status page](https://shiki-yusuke.github.io/agent-metrics-harvester/) above). Public repository, GitHub Action, and CLI source — not distributed as an npm package. |
+| [agent-metrics-harvester](https://github.com/shiki-yusuke/agent-metrics-harvester) | Collects and stores `agent-metrics:v1` records from GitHub pull requests and reports estimated cost per merged PR. See [pipeline status](#live-evidence-pipeline-status). |
 | [release-evidence](https://github.com/shiki-yusuke/release-evidence) | Deployment state machine that seals a Release Evidence Bundle (source tree digest, review provenance, artifact digests, build pins) before any deploy, promotes only the same digest across environments, and verifies the live site against what was sealed. Implements the frozen [`release-evidence/v0`](https://github.com/shiki-yusuke/ai-agent-skills-playbook/tree/main/contracts/release-evidence/v0) contract; exercised on this profile's own status-page deploys. |
 | [evigate](https://github.com/shiki-yusuke/evigate) | Verifies AI coding agents' completion claims against actual execution evidence. Stable, specialized adapter over `acyclic-eval`. |
 | [acyclic-eval](https://github.com/shiki-yusuke/acyclic-eval) | Mutation-based evaluation framework designed to avoid circular dependencies between test generation and the judge under evaluation. Published as [`acyclic-eval`](https://www.npmjs.com/package/acyclic-eval) on npm. |
@@ -140,12 +124,10 @@ repositories, not just as a design on paper:
   message-catalog conformance closure).
 - `agent-metrics:v1` has a frozen public contract (`agent-metrics-v1.0.0`) and conformance
   fixtures in `ai-agent-skills-playbook`.
-- The emit → GitHub PR comment → harvest → store → idempotent re-fetch path has been exercised
-  live on GitHub, and now runs on a daily schedule (see [Live evidence-pipeline status](#live-evidence-pipeline-status)).
+- The harvester has collected markers from GitHub PR comments and fetched them again
+  without duplicating stored records.
 - `agent-metrics-report`'s cost-per-merged-PR figure is deliberately withheld when the sample
   size or cost coverage is insufficient, rather than rendered as a confident number.
-- The full reference pipeline (emitter → marker → harvester → store → report → status page) is
-  public, live-canary verified, and CI-green end to end.
 - The `release-evidence/v0` contract was drafted, architect-reviewed, implemented, and only
   **then** frozen — after a real production deploy exercised it end to end. The exercise
   itself caught two contract defects before the freeze, and the live site's manifest digest
@@ -153,10 +135,9 @@ repositories, not just as a design on paper:
 - As of `spec-lane` 0.7.0, `lane estimate` records an honest abstention
   (`INSUFFICIENT_POPULATION`, no fabricated number) when its population can't support a
   prediction — and refuses to adopt an abstention as a baseline.
-- Writing an `evidence-docs` claim corpus for `agent-cost` surfaced two real gaps — missing
-  regression tests for two code paths, not hypothetical ones — that were closed by two merged
-  PRs adding those tests; the documentation process itself did useful work, not just the
-  resulting docs.
+- Building the [`agent-cost` claim corpus](https://github.com/shiki-yusuke/agent-cost/blob/main/docs/claims/gaps.yaml)
+  with `evidence-docs` surfaced two code paths without regression tests. The tests were
+  added in [PR #2](https://github.com/shiki-yusuke/agent-cost/pull/2) and [PR #3](https://github.com/shiki-yusuke/agent-cost/pull/3).
 
 ## Published packages
 
