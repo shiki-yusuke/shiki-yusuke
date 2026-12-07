@@ -1,4 +1,4 @@
-# Yusuke Shiki
+# 志岐勇介 / Yusuke Shiki
 
 **Frontend engineer building open-source tools for reliable AI-assisted development.**
 
@@ -25,6 +25,8 @@ on your machine and does not upload them.
 - [evidence-docs](https://github.com/shiki-yusuke/evidence-docs) checks technical claims against the source revisions they cite.
 
 ## Selected writing
+
+I maintain these tools as `shiki-yusuke` on GitHub and write about them in [Japanese on Zenn](https://zenn.dev/yusuke_shiki) and [English on DEV](https://dev.to/shikiyusuke).
 
 - A `spec-lane` prediction succeeded, but the CLI failed before it could save the result. [Zenn (日本語)](https://zenn.dev/yusuke_shiki/articles/prediction-succeeded-cli-failed) · [DEV (English)](https://dev.to/shikiyusuke/the-prediction-succeeded-the-cli-still-failed-go7)
 - A mock in an `agent-cost` error-handling test caused pytest’s own file operations to fail during output capture. [Zenn (日本語)](https://zenn.dev/yusuke_shiki/articles/pytest-mock-broke-capture) · [DEV (English)](https://dev.to/shikiyusuke/my-error-handling-mock-broke-pytests-own-file-operations-57mc)
